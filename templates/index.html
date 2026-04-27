@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Antigravity | Micro-Doppler RAG Fusion</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="top-nav glass-panel">
+            <div class="logo">
+                <span class="logo-icon"></span>
+                <h1>ANTIGRAVITY <span class="badge">TACTICAL SYSTEM</span></h1>
+            </div>
+            <div class="status-bar">
+                <div class="status-indicator">
+                    <span class="dot pulse-green"></span>
+                    <span>System Online</span>
+                </div>
+                <div class="status-indicator">
+                    <span class="dot pulse-blue"></span>
+                    <span>RAG Active</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="dashboard">
+            <!-- Left Column: Data Feeds -->
+            <section class="feeds-column">
+                <div class="feed-card glass-panel radar-panel">
+                    <div class="card-header">
+                        <h2>Radar Stream (Micro-Doppler)</h2>
+                        <span class="tag">Live</span>
+                    </div>
+                    <div class="feed-content">
+                        <img id="radar-image" src="" alt="Awaiting signal..." class="hidden">
+                        <div id="radar-placeholder" class="placeholder-box">
+                            <div class="scanner-line"></div>
+                            <p>Awaiting Signal...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="feed-card glass-panel visual-panel">
+                    <div class="card-header">
+                        <h2>Visual Feature Matrix</h2>
+                        <span class="tag">Active</span>
+                    </div>
+                    <div class="feed-content visual-text-container">
+                        <p id="visual-text" class="typewriter">Initializing optical sensors...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: Analysis & RAG -->
+            <section class="analysis-column">
+                <div class="analysis-card glass-panel prediction-panel">
+                    <div class="card-header">
+                        <h2>Fusion Classification</h2>
+                    </div>
+                    <div class="prediction-display">
+                        <div class="target-identity">
+                            <span class="label">Target Identity</span>
+                            <h3 id="prediction-text">UNKNOWN</h3>
+                        </div>
+                        <div class="confidence-meter">
+                            <span class="label">Confidence</span>
+                            <div class="progress-bar-bg">
+                                <div id="confidence-bar" class="progress-fill" style="width: 0%"></div>
+                            </div>
+                            <span id="confidence-text" class="confidence-value">0.00%</span>
+                        </div>
+                    </div>
+                    <div class="reasoning-box">
+                        <p id="reasoning-text">Awaiting input data for multi-modal fusion.</p>
+                    </div>
+                </div>
+
+                <div class="analysis-card glass-panel rag-panel">
+                    <div class="card-header">
+                        <h2>RAG Knowledge Retrieval</h2>
+                        <span class="badge">Context</span>
+                    </div>
+                    <div class="rag-content">
+                        <p id="rag-text" class="terminal-text">> System ready. Vector store loaded.</p>
+                    </div>
+                </div>
+
+                <div class="controls glass-panel">
+                    <button id="start-btn" class="btn primary-btn">INITIATE SCAN</button>
+                    <button id="stop-btn" class="btn secondary-btn" disabled>HALT</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        let scanInterval;
+
+        const startBtn = document.getElementById('start-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const radarImg = document.getElementById('radar-image');
+        const radarPlaceholder = document.getElementById('radar-placeholder');
+        const visualText = document.getElementById('visual-text');
+        const predictionText = document.getElementById('prediction-text');
+        const confidenceBar = document.getElementById('confidence-bar');
+        const confidenceText = document.getElementById('confidence-text');
+        const ragText = document.getElementById('rag-text');
+        const reasoningText = document.getElementById('reasoning-text');
+
+        async function fetchPrediction() {
+            try {
+                const response = await fetch('/api/predict');
+                const data = await response.json();
+                
+                // Update Radar
+                radarImg.src = data.radar_image;
+                radarImg.classList.remove('hidden');
+                radarPlaceholder.classList.add('hidden');
+                
+                // Update Visual Text
+                visualText.textContent = "> " + data.visual_text;
+                
+                // Update Prediction
+                predictionText.textContent = data.prediction.toUpperCase();
+                predictionText.className = ''; // reset classes
+                if(data.prediction === 'Human') predictionText.classList.add('text-human');
+                else if(data.prediction === 'Vehicle') predictionText.classList.add('text-vehicle');
+                else if(data.prediction === 'Drone') predictionText.classList.add('text-drone');
+                
+                // Update Confidence
+                confidenceBar.style.width = data.confidence + '%';
+                confidenceText.textContent = data.confidence + '%';
+                
+                if(data.confidence > 90) {
+                    confidenceBar.style.background = 'var(--accent-green)';
+                } else if(data.confidence > 75) {
+                    confidenceBar.style.background = 'var(--accent-orange)';
+                } else {
+                    confidenceBar.style.background = 'var(--accent-red)';
+                }
+
+                // Update Reasoning & RAG
+                reasoningText.textContent = data.reasoning;
+                ragText.textContent = "> " + data.rag_context;
+
+            } catch (error) {
+                console.error("Error fetching data:", error);
+            }
+        }
+
+        startBtn.addEventListener('click', () => {
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            startBtn.classList.add('active');
+            fetchPrediction(); // immediate fetch
+            scanInterval = setInterval(fetchPrediction, 3000); // fetch every 3 seconds
+        });
+
+        stopBtn.addEventListener('click', () => {
+            clearInterval(scanInterval);
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            startBtn.classList.remove('active');
+        });
+    </script>
+</body>
+</html>
